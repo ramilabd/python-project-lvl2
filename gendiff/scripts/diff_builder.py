@@ -15,7 +15,7 @@ def build_node(key, data1, data2):
         children = build_diff(value1, value2)
         return {'key': key, 'type': 'nested', 'children': children}
 
-    if value1 == value2:
+    if is_equal(value1, value2):
         return {'key': key, 'type': 'unchanged', 'value': value1}
 
     return {
@@ -24,3 +24,9 @@ def build_node(key, data1, data2):
         'old_value': value1,
         'new_value': value2,
     }
+
+
+def is_equal(value1, value2):
+    if isinstance(value1, bool) != isinstance(value2, bool):
+        return False
+    return value1 == value2

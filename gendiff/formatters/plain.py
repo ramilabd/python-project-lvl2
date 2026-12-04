@@ -1,3 +1,6 @@
+import json
+
+
 def format_plain(diff):
     lines = render_nodes(diff, '')
     return '\n'.join(lines)
@@ -37,14 +40,8 @@ def render_node(node, path):
 
 
 def stringify(value):
-    if isinstance(value, dict):
+    if isinstance(value, (dict, list)):
         return '[complex value]'
     if isinstance(value, str):
         return f"'{value}'"
-    if value is True:
-        return 'true'
-    if value is False:
-        return 'false'
-    if value is None:
-        return 'null'
-    return str(value)
+    return json.dumps(value, default=str)

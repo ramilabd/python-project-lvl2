@@ -1,3 +1,5 @@
+import json
+
 INDENT_SIZE = 4
 SIGN_OFFSET = 2
 
@@ -38,13 +40,9 @@ def render_node(node, depth):
 def stringify(value, depth):
     if isinstance(value, dict):
         return stringify_dict(value, depth)
-    if value is True:
-        return "true"
-    if value is False:
-        return "false"
-    if value is None:
-        return "null"
-    return str(value)
+    if isinstance(value, str):
+        return value
+    return json.dumps(value, default=str)
 
 
 def stringify_dict(value, depth):
