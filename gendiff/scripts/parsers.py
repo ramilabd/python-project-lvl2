@@ -5,12 +5,17 @@ import yaml
 
 
 def parse_file(file_path):
-    file_extension = os.path.splitext(file_path)[1]
+    extension = os.path.splitext(file_path)[1].lower()
 
-    with open(file_path) as file:
-        if file_extension == '.json':
-            return json.load(file)
-        if file_extension in ('.yml', '.yaml'):
-            return yaml.safe_load(file)
+    with open(file_path, encoding='utf-8') as file:
+        if extension == '.json':
+            data = json.load(file)
+        elif extension in ('.yml', '.yaml'):
+            data = yaml.safe_load(file)
+        else:
+            raise ValueError(f'Unsupported file format: {extension}')
 
-    raise ValueError(f'Unsupported file format: {file_extension}')
+    if not isinstance(data, dict):
+        raise ValueError(f'File must contain key-value pairs: {file_path}')
+
+    return data
