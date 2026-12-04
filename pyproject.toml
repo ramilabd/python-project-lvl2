@@ -1,7 +1,7 @@
 [project]
 name = "hexlet-code"
 version = "0.1.0"
-description = "Add your description here"
+description = "Compare two JSON or YAML files and show the difference"
 requires-python = ">=3.11"
 dependencies = [
     "pyyaml>=6.0.3",
