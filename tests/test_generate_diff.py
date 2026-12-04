@@ -1,93 +1,66 @@
 import json
+from pathlib import Path
+
+import pytest
 
 from gendiff import generate_diff
 
+DATA = Path(__file__).parent / 'test_data'
 
-def test_generate_diff_flat_json():
-    with open('tests/test_data/expected_flat_stylish.txt') as file:
-        expected = file.read()
 
+def get_path(name):
+    return str(DATA / name)
+
+
+@pytest.mark.parametrize('extension', ['json', 'yml'])
+@pytest.mark.parametrize('prefix, format_name, expected_name', [
+    ('', 'stylish', 'expected_flat_stylish.txt'),
+    ('nested_', 'stylish', 'expected_nested_stylish.txt'),
+    ('nested_', 'plain', 'expected_nested_plain.txt'),
+    ('nested_', 'json', 'expected_nested_json.txt'),
+])
+def test_generate_diff(extension, prefix, format_name, expected_name):
     actual = generate_diff(
-        'tests/test_data/file1.json',
-        'tests/test_data/file2.json',
+        get_path(f'{prefix}file1.{extension}'),
+        get_path(f'{prefix}file2.{extension}'),
+        format_name,
     )
+    expected = (DATA / expected_name).read_text(encoding='utf-8')
+
     assert actual == expected.rstrip('\n')
 
 
-def test_generate_diff_flat_yaml():
-    with open('tests/test_data/expected_flat_stylish.txt') as file:
-        expected = file.read()
+def make_files(tmp_path, data1, data2):
+    first = tmp_path / 'first.json'
+    second = tmp_path / 'second.json'
+    first.write_text(json.dumps(data1), encoding='utf-8')
+    second.write_text(json.dumps(data2), encoding='utf-8')
+    return str(first), str(second)
 
-    actual = generate_diff(
-        'tests/test_data/file1.yml',
-        'tests/test_data/file2.yml',
+
+def test_bool_and_number_are_different(tmp_path):
+    files = make_files(tmp_path, {'key': 1}, {'key': True})
+
+    assert generate_diff(*files, 'plain') == (
+        "Property 'key' was updated. From 1 to true"
     )
-    assert actual == expected.rstrip('\n')
 
 
-def test_generate_diff_nested_json():
-    with open('tests/test_data/expected_nested_stylish.txt') as file:
-        expected = file.read()
+def test_list_values(tmp_path):
+    files = make_files(tmp_path, {'key': [True, None]}, {'key': 1})
 
-    actual = generate_diff(
-        'tests/test_data/nested_file1.json',
-        'tests/test_data/nested_file2.json',
-    )
-    assert actual == expected.rstrip('\n')
+    assert '- key: [true, null]' in generate_diff(*files)
+    assert 'From [complex value] to 1' in generate_diff(*files, 'plain')
 
 
-def test_generate_diff_nested_yaml():
-    with open('tests/test_data/expected_nested_stylish.txt') as file:
-        expected = file.read()
+@pytest.mark.parametrize('name, content', [
+    ('empty.yml', ''),
+    ('list.json', '[1]'),
+    ('data.txt', 'text'),
+])
+def test_wrong_file(tmp_path, name, content):
+    path = tmp_path / name
+    path.write_text(content, encoding='utf-8')
 
-    actual = generate_diff(
-        'tests/test_data/nested_file1.yml',
-        'tests/test_data/nested_file2.yml',
-    )
-    assert actual == expected.rstrip('\n')
-
-
-def test_generate_diff_nested_plain_json():
-    with open('tests/test_data/expected_nested_plain.txt') as file:
-        expected = file.read()
-
-    actual = generate_diff(
-        'tests/test_data/nested_file1.json',
-        'tests/test_data/nested_file2.json',
-        'plain',
-    )
-    assert actual == expected.rstrip('\n')
-
-
-def test_generate_diff_nested_plain_yaml():
-    with open('tests/test_data/expected_nested_plain.txt') as file:
-        expected = file.read()
-
-    actual = generate_diff(
-        'tests/test_data/nested_file1.yml',
-        'tests/test_data/nested_file2.yml',
-        'plain',
-    )
-    assert actual == expected.rstrip('\n')
-
-
-def test_generate_diff_nested_json_format():
-    with open('tests/test_data/expected_nested_json.txt') as file:
-        expected = file.read()
-
-    actual = generate_diff(
-        'tests/test_data/nested_file1.json',
-        'tests/test_data/nested_file2.json',
-        'json',
-    )
-    assert actual == expected.rstrip('\n')
-
-
-def test_generate_diff_json_format_is_valid_json():
-    actual = generate_diff(
-        'tests/test_data/nested_file1.json',
-        'tests/test_data/nested_file2.json',
-        'json',
-    )
-    parsed = json.loads(actual)
-    assert isinstance(parsed, list)
+    with pytest.raises(ValueError):
+        generate_diff(str(path), str(path))
